@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Imagery Insights Pro</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- Capa del Mapa -->
+    <div id="map"></div>
+
+    <!-- Panel de Controles (Izquierda Superior) -->
+    <div class="control-panel glass-panel">
+        <div class="control-header">
+            <h3>🗺️ Map Controls</h3>
+        </div>
+        <div class="control-body">
+            <label class="switch-row">
+                <span>Modo Oscuro / Claro</span>
+                <label class="switch">
+                    <input type="checkbox" id="theme-toggle" checked>
+                    <span class="slider round"></span>
+                </label>
+            </label>
+
+            <label class="switch-row mt-10">
+                <span>Capa de Barrios poligonales</span>
+                <label class="switch">
+                    <input type="checkbox" id="barrios-toggle" checked>
+                    <span class="slider round"></span>
+                </label>
+            </label>
+            
+            <div class="select-row mt-15">
+                <p>Mapa Base:</p>
+                <select id="basemap-select">
+                    <option value="carto-dark">Carto Dark (Noche)</option>
+                    <option value="carto-light">Carto Light (Día)</option>
+                    <option value="satellite">Google Satellite</option>
+                    <option value="osm">OpenStreetMap</option>
+                </select>
+            </div>
+            
+            <div class="select-row mt-15">
+                <p>Filtrar Ciudad:</p>
+                <select id="city-filter-select">
+                    <option value="ALL">Todo Colombia</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Chat IA (Derecha) -->
+    <div class="chat-panel glass-panel">
+        <div class="header">
+            <h2>✨ Imagery Insights</h2>
+            <p>IA + Street View Analyser</p>
+        </div>
+        
+        <div class="legend">
+            <h4>Estado del Pavimento</h4>
+            <div class="legend-item"><span class="color-box bueno"></span> Bueno</div>
+            <div class="legend-item"><span class="color-box regular"></span> Regular</div>
+            <div class="legend-item"><span class="color-box malo"></span> Malo</div>
+            <div class="legend-item"><span class="color-box sin-imagen"></span> Sin Imagen</div>
+        </div>
+
+        <div class="chat-container">
+            <div class="chat-box" id="chat-box">
+                <div class="message ai-message">
+                    ¡Hola! Soy Gemini 2.5 Flash, tu analista vial. He revisado las imágenes de Street View. ¿Qué te gustaría saber sobre el estado de la malla vial?
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Pregúntale a la IA..." autocomplete="off" />
+                <button id="send-btn">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>

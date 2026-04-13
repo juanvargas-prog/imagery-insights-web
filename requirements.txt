@@ -1,0 +1,8 @@
+geopandas
+shapely
+fastapi
+uvicorn
+python-dotenv
+google-generativeai
+requests
+Pillow
