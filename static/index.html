@@ -4,15 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Google Imagery Insights Pro</title>
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <!-- Leaflet CSS - Sin integridad problemática -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" 
+          crossorigin="anonymous" />
     <link rel="stylesheet" href="/static/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 </head>
 <body>
 
     <!-- Capa del Mapa -->
-    <div id="map"></div>
+    <div id="map">
+        <!-- Mensaje de carga -->
+        <div id="map-loading" class="map-loading-message">
+            <div class="loading-spinner"></div>
+            <p>Cargando mapa...</p>
+        </div>
+        <!-- Mensaje de error -->
+        <div id="map-error" class="map-error-message" style="display: none;">
+            <div class="error-icon">⚠️</div>
+            <p>Error cargando el mapa base. Intentando con capa de respaldo...</p>
+        </div>
+    </div>
 
     <!-- Panel de Controles (Izquierda Superior) -->
     <div class="control-panel glass-panel">
@@ -85,7 +97,38 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-    <script src="/static/app.js"></script>
+    <!-- Leaflet JS - jsDelivr funcionó, usémoslo directamente -->
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" 
+            crossorigin="anonymous"></script>
+    
+    <!-- Configuración de Mapas Base -->
+    <script src="/static/basemaps-config.js"></script>
+    
+    <!-- Cargar app.js después de Leaflet y la configuración -->
+    <script>
+        // Verificar que Leaflet se cargó
+        function checkAndLoadApp() {
+            if (typeof L === 'undefined') {
+                console.log('Leaflet no está disponible, reintentando en 500ms...');
+                setTimeout(checkAndLoadApp, 500);
+                return;
+            }
+            
+            console.log('Leaflet cargado, cargando aplicación...');
+            
+            // Cargar app.js
+            var appScript = document.createElement('script');
+            appScript.src = '/static/app.js';
+            appScript.defer = true;
+            document.body.appendChild(appScript);
+        }
+        
+        // Iniciar verificación cuando el DOM esté listo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', checkAndLoadApp);
+        } else {
+            checkAndLoadApp();
+        }
+    </script>
 </body>
 </html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba de Mapas Base Actualizados</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" crossorigin="anonymous">
+    <style>
+        #map { 
+            height: 500px; 
+            width: 100%;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 20px;
+            margin: 0;
+        }
+        .control-panel {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        select, button {
+            padding: 8px 12px;
+            margin: 5px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .log {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            font-family: monospace;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+        .log-item {
+            padding: 3px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .info { color: #17a2b8; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Prueba de Mapas Base Actualizados</h1>
+    <p>Esta prueba verifica que los nuevos mapas base funcionen correctamente.</p>
+    
+    <div id="map"></div>
+    
+    <div class="control-panel">
+        <h3>Controles de Mapa Base</h3>
+        <div>
+            <label>Selector de Mapa Base:</label>
+            <select id="basemap-select-test">
+                <option value="">-- Cargando opciones --</option>
+            </select>
+        </div>
+        <div>
+            <button onclick="testAllBasemaps()">Probar Todos los Mapas</button>
+            <button onclick="showCurrentConfig()">Mostrar Configuración</button>
+            <button onclick="clearLog()">Limpiar Log</button>
+        </div>
+    </div>
+    
+    <div class="log" id="log">
+        <div class="log-item info">Iniciando prueba...</div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+    <script src="/static/basemaps-config.js"></script>
+    <script>
+        let map = null;
+        let currentBasemap = null;
+        const logElement = document.getElementById('log');
+        
+        function addLog(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = `log-item ${type}`;
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logElement.appendChild(div);
+            logElement.scrollTop = logElement.scrollHeight;
+        }
+        
+        function clearLog() {
+            logElement.innerHTML = '<div class="log-item info">Log limpiado</div>';
+        }
+        
+        function showCurrentConfig() {
+            addLog('=== CONFIGURACIÓN DE MAPAS BASE ===', 'info');
+            addLog(`Mapas disponibles: ${Object.keys(window.BASEMAPS_CONFIG).length}`, 'info');
+            addLog(`Mapa por defecto: ${window.DEFAULT_BASEMAP_ID}`, 'info');
+            
+            Object.values(window.BASEMAPS_CONFIG).forEach(basemap => {
+                addLog(`${basemap.icon} ${basemap.label} (${basemap.id}): ${basemap.url}`, 'info');
+            });
+        }
+        
+        function initMap() {
+            try {
+                map = L.map('map').setView([4.6097, -74.0817], 6);
+                addLog('Mapa inicializado correctamente', 'success');
+                
+                // Cargar selector
+                updateBasemapSelector();
+                
+                // Añadir mapa por defecto
+                changeBasemap(window.DEFAULT_BASEMAP_ID);
+                
+            } catch (error) {
+                addLog(`Error inicializando mapa: ${error.message}`, 'error');
+            }
+        }
+        
+        function updateBasemapSelector() {
+            const select = document.getElementById('basemap-select-test');
+            select.innerHTML = '';
+            
+            Object.values(window.BASEMAPS_CONFIG).forEach(basemap => {
+                const option = document.createElement('option');
+                option.value = basemap.id;
+                option.textContent = `${basemap.icon} ${basemap.label}`;
+                if (basemap.id === window.DEFAULT_BASEMAP_ID) {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+            
+            select.addEventListener('change', function(e) {
+                changeBasemap(e.target.value);
+            });
+            
+            addLog('Selector de mapas base actualizado', 'success');
+        }
+        
+        function changeBasemap(basemapId) {
+            if (!map) return false;
+            
+            const basemap = window.BASEMAPS_CONFIG[basemapId];
+            if (!basemap) {
+                addLog(`Mapa base no encontrado: ${basemapId}`, 'error');
+                return false;
+            }
+            
+            // Remover capa actual
+            if (currentBasemap) {
+                map.removeLayer(currentBasemap);
+            }
+            
+            // Crear y añadir nueva capa
+            try {
+                currentBasemap = window.createBasemapLayer(basemap);
+                currentBasemap.addTo(map);
+                
+                addLog(`Mapa base cambiado a: ${basemap.icon} ${basemap.label}`, 'success');
+                return true;
+                
+            } catch (error) {
+                addLog(`Error cambiando mapa base: ${error.message}`, 'error');
+                return false;
+            }
+        }
+        
+        function testAllBasemaps() {
+            addLog('=== INICIANDO PRUEBA DE TODOS LOS MAPAS ===', 'info');
+            
+            const basemaps = Object.values(window.BASEMAPS_CONFIG);
+            let currentIndex = 0;
+            
+            function testNextBasemap() {
+                if (currentIndex >= basemaps.length) {
+                    addLog('=== PRUEBA COMPLETADA ===', 'success');
+                    // Volver al mapa por defecto
+                    changeBasemap(window.DEFAULT_BASEMAP_ID);
+                    return;
+                }
+                
+                const basemap = basemaps[currentIndex];
+                addLog(`Probando: ${basemap.icon} ${basemap.label}...`, 'info');
+                
+                if (changeBasemap(basemap.id)) {
+                    // Esperar 2 segundos para ver si carga
+                    setTimeout(() => {
+                        const tilesLoaded = document.querySelector('.leaflet-tile-loaded');
+                        if (tilesLoaded) {
+                            addLog(`✅ ${basemap.label} cargado correctamente`, 'success');
+                        } else {
+                            addLog(`⚠️ ${basemap.label} no muestra tiles después de 2s`, 'error');
+                        }
+                        
+                        currentIndex++;
+                        setTimeout(testNextBasemap, 500); // Pequeña pausa entre pruebas
+                    }, 2000);
+                } else {
+                    addLog(`❌ ${basemap.label} falló al cargar`, 'error');
+                    currentIndex++;
+                    setTimeout(testNextBasemap, 500);
+                }
+            }
+            
+            testNextBasemap();
+        }
+        
+        // Inicializar cuando todo esté listo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', function() {
+                setTimeout(initMap, 100);
+            });
+        } else {
+            setTimeout(initMap, 100);
+        }
+    </script>
+</body>
+</html>

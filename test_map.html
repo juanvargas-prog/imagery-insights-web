@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba del Mapa</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <style>
+        #test-map { 
+            height: 500px; 
+            width: 100%;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+        }
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 20px;
+            margin: 0;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .loading { background: #fff3cd; color: #856404; }
+    </style>
+</head>
+<body>
+    <h1>Prueba de Carga del Mapa Leaflet</h1>
+    
+    <div id="test-map"></div>
+    
+    <div id="status" class="status loading">
+        <p>Iniciando prueba del mapa...</p>
+    </div>
+    
+    <div id="log"></div>
+    
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+        const log = document.getElementById('log');
+        const statusEl = document.getElementById('status');
+        
+        function addLog(message, type = 'info') {
+            const div = document.createElement('div');
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            div.style.padding = '5px';
+            div.style.borderBottom = '1px solid #eee';
+            div.style.color = type === 'error' ? '#dc3545' : type === 'success' ? '#28a745' : '#6c757d';
+            log.appendChild(div);
+        }
+        
+        function updateStatus(message, type = 'loading') {
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+        }
+        
+        try {
+            updateStatus('Creando mapa...', 'loading');
+            addLog('Iniciando prueba del mapa Leaflet');
+            
+            // Crear mapa
+            const map = L.map('test-map').setView([4.6097, -74.0817], 6);
+            
+            addLog('Mapa creado exitosamente');
+            
+            // Probar diferentes capas
+            const layers = {
+                'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors',
+                    maxZoom: 19
+                }),
+                'Stadia Maps (Alidade)': L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth/{z}/{x}/{y}{r}.png', {
+                    attribution: '© OpenStreetMap, © Stadia Maps',
+                    maxZoom: 20
+                }),
+                'Carto Dark': L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                    attribution: '© OpenStreetMap © CARTO',
+                    subdomains: 'abcd'
+                }),
+                'Esri World Imagery': L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                    attribution: '© Esri, Maxar, Earthstar Geographics',
+                    maxZoom: 19
+                })
+            };
+            
+            // Añadir primera capa
+            const firstLayer = layers['OpenStreetMap'];
+            firstLayer.addTo(map);
+            addLog('Añadiendo capa OpenStreetMap...');
+            
+            // Control de capas
+            L.control.layers(layers).addTo(map);
+            addLog('Control de capas añadido');
+            
+            // Control de zoom
+            L.control.zoom().addTo(map);
+            addLog('Control de zoom añadido');
+            
+            // Verificar si los tiles se cargan
+            setTimeout(() => {
+                const tilesLoaded = document.querySelector('.leaflet-tile-loaded');
+                if (tilesLoaded) {
+                    addLog('✅ Tiles cargados exitosamente', 'success');
+                    updateStatus('✅ Mapa cargado correctamente. Puedes cambiar entre capas usando el control superior derecho.', 'success');
+                } else {
+                    addLog('❌ No se detectaron tiles cargados después de 2 segundos', 'error');
+                    updateStatus('❌ Problema cargando el mapa base. Intentando con otra capa...', 'error');
+                    
+                    // Intentar con capa alternativa
+                    const stadiaLayer = layers['Stadia Maps (Alidade)'];
+                    if (map.hasLayer(firstLayer)) {
+                        map.removeLayer(firstLayer);
+                    }
+                    stadiaLayer.addTo(map);
+                    addLog('Intentando con Stadia Maps...');
+                    
+                    setTimeout(() => {
+                        const newTilesLoaded = document.querySelector('.leaflet-tile-loaded');
+                        if (newTilesLoaded) {
+                            addLog('✅ Stadia Maps cargado exitosamente', 'success');
+                            updateStatus('✅ Mapa cargado usando Stadia Maps como respaldo', 'success');
+                        } else {
+                            addLog('❌ Fallback también falló', 'error');
+                            updateStatus('❌ Error crítico: No se pueden cargar tiles del mapa', 'error');
+                        }
+                    }, 2000);
+                }
+            }, 2000);
+            
+        } catch (error) {
+            addLog(`❌ Error: ${error.message}`, 'error');
+            updateStatus(`❌ Error: ${error.message}`, 'error');
+            console.error(error);
+        }
+    </script>
+</body>
+</html>

@@ -1,5 +1,8 @@
 fastapi
 uvicorn
+gunicorn
 requests
 google-generativeai
 python-dotenv
+geopandas
+shapely

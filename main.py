@@ -1,21 +1,36 @@
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 import os
 import json
 import requests
-import google.generativeai as genai
+try:
+    import google.generativeai as genai
+except ImportError:
+    # Para compatibilidad con versiones futuras
+    genai = None
+    print("⚠️  Google GenerativeAI no disponible. El chat IA no funcionará.")
 from dotenv import load_dotenv
 
 load_dotenv()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY")
 
-if GEMINI_API_KEY and GEMINI_API_KEY != "TU_API_KEY_DE_GEMINI_AQUI":
+if GEMINI_API_KEY and GEMINI_API_KEY != "TU_API_KEY_DE_GEMINI_AQUI" and genai:
     genai.configure(api_key=GEMINI_API_KEY)
 
 app = FastAPI(title="Google Imagery Insights Demo Pro")
+
+# Configurar CORS para permitir solicitudes desde el navegador
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # En producción, especificar dominios específicos
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Modelos
 class ChatRequest(BaseModel):
@@ -83,6 +98,10 @@ build_system_context()
 
 app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__), "static")), name="static")
 
+@app.get("/health")
+def health_check():
+    return {"status": "healthy", "service": "Google Imagery Insights API"}
+
 @app.get("/")
 def read_root():
     return FileResponse(os.path.join(os.path.dirname(__file__), "static", "index.html"))
@@ -115,6 +134,9 @@ async def chat_endpoint(req: ChatRequest):
     build_system_context()
     if not GEMINI_API_KEY or GEMINI_API_KEY == "TU_API_KEY_DE_GEMINI_AQUI":
         return {"response": "Lo siento, la API Key de Gemini aún no está configurada en el servidor."}
+    
+    if not genai:
+        return {"response": "Google GenerativeAI no está disponible en este servidor."}
 
     try:
         model = genai.GenerativeModel('gemini-2.5-flash')

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prueba con Recursos Locales</title>
+    <style>
+        #map { 
+            height: 400px; 
+            width: 100%;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+        }
+        body { 
+            font-family: Arial, sans-serif; 
+            padding: 20px;
+            margin: 0;
+        }
+        .instructions {
+            background: #f8f9fa;
+            border-left: 4px solid #007bff;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        code {
+            background: #e9ecef;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>Prueba del Mapa con Recursos Locales</h1>
+    
+    <div class="instructions">
+        <h3>⚠️ Instrucciones:</h3>
+        <p>Para usar esta versión, necesitas descargar Leaflet localmente:</p>
+        <ol>
+            <li>Ve a: <a href="https://leafletjs.com/download.html" target="_blank">https://leafletjs.com/download.html</a></li>
+            <li>Descarga la versión 1.9.4</li>
+            <li>Extrae los archivos en <code>static/lib/leaflet/</code></li>
+            <li>Los archivos necesarios son:
+                <ul>
+                    <li><code>leaflet.css</code></li>
+                    <li><code>leaflet.js</code></li>
+                    <li><code>images/</code> (carpeta completa)</li>
+                </ul>
+            </li>
+        </ol>
+    </div>
+    
+    <div id="map"></div>
+    
+    <div id="status" style="padding: 10px; margin: 10px 0; background: #fff3cd;">
+        Esperando configuración de Leaflet local...
+    </div>
+    
+    <script>
+        function checkLocalLeaflet() {
+            const statusEl = document.getElementById('status');
+            
+            // Verificar si Leaflet está disponible localmente
+            if (typeof L !== 'undefined') {
+                statusEl.innerHTML = '<strong>✅ Leaflet local cargado</strong>';
+                initMap();
+                return;
+            }
+            
+            // Intentar cargar localmente
+            const cssLink = document.createElement('link');
+            cssLink.rel = 'stylesheet';
+            cssLink.href = '/static/lib/leaflet/leaflet.css';
+            
+            const jsScript = document.createElement('script');
+            jsScript.src = '/static/lib/leaflet/leaflet.js';
+            
+            jsScript.onload = function() {
+                if (typeof L !== 'undefined') {
+                    statusEl.innerHTML = '<strong>✅ Leaflet local cargado exitosamente</strong>';
+                    initMap();
+                } else {
+                    statusEl.innerHTML = '<strong>❌ Leaflet no se pudo cargar localmente</strong><br>' +
+                                        'Por favor descarga Leaflet como se indica arriba.';
+                }
+            };
+            
+            jsScript.onerror = function() {
+                statusEl.innerHTML = '<strong>❌ Error cargando Leaflet localmente</strong><br>' +
+                                    'Asegúrate de que los archivos estén en <code>static/lib/leaflet/</code>';
+            };
+            
+            document.head.appendChild(cssLink);
+            document.body.appendChild(jsScript);
+        }
+        
+        function initMap() {
+            try {
+                const map = L.map('map').setView([4.6097, -74.0817], 6);
+                
+                // Usar capa local si está disponible, o una externa segura
+                const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap',
+                    maxZoom: 19
+                }).addTo(map);
+                
+                L.control.zoom().addTo(map);
+                
+                document.getElementById('status').innerHTML += '<br><strong>✅ Mapa creado exitosamente</strong>';
+                
+                // Verificar si se cargan los tiles
+                setTimeout(() => {
+                    const tilesLoaded = document.querySelector('.leaflet-tile-loaded');
+                    if (tilesLoaded) {
+                        document.getElementById('status').innerHTML += '<br><strong>✅ Tiles cargados correctamente</strong>';
+                    } else {
+                        document.getElementById('status').innerHTML += '<br><strong>⚠️ No se detectaron tiles después de 2s</strong>';
+                    }
+                }, 2000);
+                
+            } catch (error) {
+                document.getElementById('status').innerHTML = '<strong>❌ Error: ' + error.message + '</strong>';
+            }
+        }
+        
+        // Iniciar cuando el DOM esté listo
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', checkLocalLeaflet);
+        } else {
+            checkLocalLeaflet();
+        }
+    </script>
+</body>
+</html>
